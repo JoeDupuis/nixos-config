@@ -16,6 +16,14 @@
 
   jovian.hardware.has.amd.gpu = true;
 
+  nixpkgs.overlays = [
+    (final: prev: {
+      gamescope = prev.gamescope.overrideAttrs (old: {
+        patches = (old.patches or [ ]) ++ [ ./gamescope-implicit-modifier.patch ];
+      });
+    })
+  ];
+
   boot.kernelPackages = pkgs.linuxPackages_testing;
 
   hardware.wirelessRegulatoryDatabase = true;
