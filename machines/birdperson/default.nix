@@ -37,6 +37,8 @@
 
   networking.networkmanager.enable = true;
 
+  security.rtkit.enable = true;
+
   # systemd.network = {
   #   enable = true;
   #   wait-online.enable = false;
