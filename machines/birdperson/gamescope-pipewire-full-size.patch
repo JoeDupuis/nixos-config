@@ -1,0 +1,13 @@
+--- a/src/pipewire.cpp
++++ b/src/pipewire.cpp
+@@ -357,8 +357,8 @@
+ 		pwr_log.errorf("spa_format_video_raw_parse failed");
+ 		return;
+ 	}
+-	s_nRequestedWidth = gamescope_info.requested_size.width;
+-	s_nRequestedHeight = gamescope_info.requested_size.height;
++	s_nRequestedWidth = 0;
++	s_nRequestedHeight = 0;
+ 	calculate_capture_size();
+ 
+ 	state->gamescope_info = gamescope_info;
