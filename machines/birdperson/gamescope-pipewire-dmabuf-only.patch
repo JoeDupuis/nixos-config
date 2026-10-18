@@ -1,0 +1,11 @@
+--- a/src/pipewire.cpp
++++ b/src/pipewire.cpp
+@@ -153,7 +153,7 @@
+ 							SPA_VIDEO_COLOR_RANGE_0_255),
+ 			0);
+ 	}
+-	params.push_back((const struct spa_pod *) spa_pod_builder_pop(builder, &obj_frame));
++	spa_pod_builder_pop(builder, &obj_frame);
+ 
+ //	for (auto& param : params)
+ //		spa_debug_format(2, nullptr, param);
