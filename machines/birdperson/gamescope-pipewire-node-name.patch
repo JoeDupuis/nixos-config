@@ -1,0 +1,10 @@
+--- a/src/pipewire.cpp
++++ b/src/pipewire.cpp
+@@ -700,6 +700,7 @@
+ 	state->stream = pw_stream_new(state->core, "gamescope",
+ 		pw_properties_new(
+ 			PW_KEY_MEDIA_CLASS, "Video/Source",
++			PW_KEY_NODE_NAME, "gamescope",
+ 			nullptr));
+ 	if (!state->stream) {
+ 		pwr_log.errorf("pw_stream_new failed");

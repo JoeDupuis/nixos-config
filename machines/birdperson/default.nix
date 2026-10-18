@@ -19,7 +19,7 @@
   nixpkgs.overlays = [
     (final: prev: {
       gamescope = prev.gamescope.overrideAttrs (old: {
-        patches = (old.patches or [ ]) ++ [ ./gamescope-implicit-modifier.patch ];
+        patches = (old.patches or [ ]) ++ [ ./gamescope-pipewire-node-name.patch ];
       });
     })
   ];
