@@ -16,6 +16,9 @@
 
   jovian.hardware.has.amd.gpu = true;
 
+  hardware.graphics.package = import ./mesa-26.3.nix pkgs;
+  hardware.graphics.package32 = import ./mesa-26.3.nix pkgs.pkgsi686Linux;
+
   nixpkgs.overlays = [
     (final: prev: {
       gamescope = prev.gamescope.overrideAttrs (old: {
