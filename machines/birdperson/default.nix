@@ -55,6 +55,8 @@
   # };
 
 
+  boot.loader.timeout = 1;
+
   boot.loader.grub = {
     enable = true;
     device = "nodev";

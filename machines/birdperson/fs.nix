@@ -1,23 +1,33 @@
 { config, lib, pkgs, ... }:
+let
+  usbKey = {
+    keyFile = "/dev/disk/by-id/usb-USB_SanDisk_3.2Gen1_03046430120620024044-0:0";
+    keyFileSize = 4096;
+    keyFileOffset = 4294967296;
+    keyFileTimeout = 10;
+  };
+in
 {
+  boot.initrd.availableKernelModules = [ "uas" ];
+
   boot.initrd.luks.devices = {
-    LUKS-BIRDPERSON-ROOT = {
+    LUKS-BIRDPERSON-ROOT = usbKey // {
       device = "/dev/disk/by-partlabel/BIRDPERSON-ROOT";
       allowDiscards = true;
     };
 
-    LUKS-BIRDPERSON-ROOT-2 = {
+    LUKS-BIRDPERSON-ROOT-2 = usbKey // {
       device = "/dev/disk/by-partlabel/BIRDPERSON-ROOT-2";
       allowDiscards = true;
     };
 
 
-    LUKS-BIRDPERSON-ARCHIVES = {
+    LUKS-BIRDPERSON-ARCHIVES = usbKey // {
       device = "/dev/disk/by-partlabel/BIRDPERSON-ARCHIVES";
       allowDiscards = true;
     };
 
-    LUKS-BIRDPERSON-STORAGE = {
+    LUKS-BIRDPERSON-STORAGE = usbKey // {
       device = "/dev/disk/by-uuid/9488ce4f-c1a2-4446-8d7c-4ae242fc86a3";
       allowDiscards = true;
     };
