@@ -57,6 +57,13 @@
 
   boot.loader.timeout = 1;
 
+  boot.kernelParams = [ "amdgpu.gpu_recovery=1" ];
+
+  systemd.settings.Manager = {
+    WatchdogDevice = "/dev/watchdog0";
+    RuntimeWatchdogSec = "30s";
+  };
+
   boot.loader.grub = {
     enable = true;
     device = "nodev";
