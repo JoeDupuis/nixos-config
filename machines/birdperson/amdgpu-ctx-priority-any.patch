@@ -1,0 +1,9 @@
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_ctx.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_ctx.c
+@@ -110,5 +110,5 @@ static int amdgpu_ctx_priority_permit(struct drm_file *filp,
+ 	if (drm_is_current_master(filp))
+ 		return 0;
+ 
+-	return -EACCES;
++	return 0;
+ }

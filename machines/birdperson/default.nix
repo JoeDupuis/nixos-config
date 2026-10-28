@@ -2,6 +2,7 @@
 
 {
   imports = [
+    ./holo-realtek
     ./hardware-configuration.nix
     ../../profiles/desktop.nix
     ../../modules/bluetooth.nix
@@ -28,6 +29,7 @@
   ];
 
   boot.kernelPackages = pkgs.linuxPackages_testing;
+  boot.kernelPatches = [ { name = "amdgpu-ctx-priority-any"; patch = ./amdgpu-ctx-priority-any.patch; } ];
 
   hardware.wirelessRegulatoryDatabase = true;
   boot.extraModprobeConfig = "options cfg80211 ieee80211_regdom=CA";
@@ -38,6 +40,8 @@
   networking.networkmanager.enable = true;
 
   security.rtkit.enable = true;
+
+  systemd.user.units."drkonqi-coredump-launcher.socket".enable = false;
 
   # systemd.network = {
   #   enable = true;
