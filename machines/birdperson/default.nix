@@ -29,7 +29,7 @@
   ];
 
   boot.kernelPackages = pkgs.linuxPackages_testing;
-  boot.kernelPatches = [ { name = "amdgpu-ctx-priority-any"; patch = ./amdgpu-ctx-priority-any.patch; } ];
+  # boot.kernelPatches = [ { name = "amdgpu-ctx-priority-any"; patch = ./amdgpu-ctx-priority-any.patch; } ];
 
   hardware.wirelessRegulatoryDatabase = true;
   boot.extraModprobeConfig = "options cfg80211 ieee80211_regdom=CA";
