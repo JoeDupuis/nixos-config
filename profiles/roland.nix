@@ -16,7 +16,7 @@
     pciutils
     usbutils
     polkit_gnome
-    xorg.xmodmap
+    xmodmap
     chromium
     firefox
     rxvt-unicode-unwrapped
@@ -30,11 +30,11 @@
     pavucontrol
     virt-manager
     playerctl
-    xfce.xfce4-notifyd
+    xfce4-notifyd
     gimp
     inkscape
     vlc
-    gitAndTools.gitflow
+    gitflow
   ];
 
 
@@ -54,6 +54,7 @@
 
 
   programs.ssh.startAgent = true;
+  services.gnome.gcr-ssh-agent.enable = false;
   services.emacs.defaultEditor = true;
   services.emacs.enable = true;
   systemd.user.services.emacs.wants = ["ssh-agent.service"];
@@ -93,8 +94,8 @@
   };
 
   programs.thunar.plugins = [
-    pkgs.xfce.thunar-archive-plugin
-    pkgs.xfce.thunar-volman
+    pkgs.thunar-archive-plugin
+    pkgs.thunar-volman
   ];
 
   users.users = {
@@ -120,6 +121,11 @@
   };
 
 
+
+  security.pam.services.login.allowNullPassword = true;
+  security.pam.services.xfce4-screensaver.allowNullPassword = true;
+  services.openssh.settings.KbdInteractiveAuthentication = false;
+  services.openssh.settings.DenyUsers = [ "roland" ];
 
   services.xrdp.enable = true;
   services.xrdp.defaultWindowManager = 	"/run/current-system/sw/bin/xfce4-session";
