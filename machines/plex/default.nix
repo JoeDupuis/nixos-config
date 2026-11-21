@@ -198,6 +198,11 @@ in
     };
   };
 
+  systemd.services.qbittorrent.serviceConfig = {
+    Restart = "on-failure";
+    RestartSec = "30s";
+  };
+
   systemd.services.plex-weekly-restart = {
     description = "Weekly restart of Plex to keep the EAE audio transcoder healthy";
     serviceConfig = {
