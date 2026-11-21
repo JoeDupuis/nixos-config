@@ -36,6 +36,8 @@ in
   services = {
     qbittorrent = {
       enable = true;
+      user = "plex";
+      group = "plex";
       #openFirewall = true;
       torrentingPort = 27429;
       serverConfig = {
