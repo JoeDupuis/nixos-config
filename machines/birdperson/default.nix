@@ -28,7 +28,7 @@
     })
   ];
 
-  boot.kernelPackages = pkgs.linuxPackages_testing;
+  boot.kernelPackages = pkgs.linuxPackages_latest;
   # boot.kernelPatches = [ { name = "amdgpu-ctx-priority-any"; patch = ./amdgpu-ctx-priority-any.patch; } ];
 
   hardware.wirelessRegulatoryDatabase = true;
@@ -72,6 +72,7 @@
     enable = true;
     device = "nodev";
     efiSupport = true;
+    configurationLimit = 5;
     useOSProber = true;
     # extraEntries = ''
     #   menuentry "Windows1" {

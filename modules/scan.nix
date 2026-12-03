@@ -4,6 +4,8 @@
     xsane
   ];
 
+  nixpkgs.config.problems.handlers."gtk+".broken = "warn";
+
   hardware.sane = {
     enable = true;
     snapshot = true;
