@@ -33,17 +33,7 @@ in
     };
   };
 
-  hardware.graphics.enable = true;
-
-  users.users.jellyfin.extraGroups = [ "render" "video" ];
-
   services = {
-    jellyfin = {
-      enable = true;
-      package = pkgs-unstable.jellyfin;
-      openFirewall = true;
-    };
-
     qbittorrent = {
       enable = true;
       user = "plex";
@@ -132,14 +122,6 @@ in
       recommendedProxySettings = true;
       recommendedTlsSettings = true;
       virtualHosts = {
-        "jelly.dupuis.io" = {
-          forceSSL = true;
-          useACMEHost = "dupuis.io";
-          locations."/" = {
-            proxyPass = "http://127.0.0.1:8096";
-            proxyWebsockets = true;
-          };
-        };
         "sonarr.dupuis.io" = {
           forceSSL = true;
           useACMEHost = "dupuis.io";
