@@ -29,7 +29,7 @@ in
       domain = "*.dupuis.io";
       dnsProvider = "cloudflare";
       group = "nginx";
-      credentialsFile = "/var/lib/secrets/acme-dns-credentials";
+      environmentFile = "/var/lib/secrets/acme-dns-credentials";
     };
   };
 
@@ -92,9 +92,9 @@ in
     };
 
 
-    overseerr = {
+    seerr = {
       enable = true;
-      #openFirewall = true;
+      stateRevision = 1;
     };
 
     prowlarr = {
