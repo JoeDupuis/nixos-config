@@ -14,6 +14,7 @@
 
   systemd.network = {
     enable = true;
+    wait-online.anyInterface = true;
     networks."50-eth0" = {
       matchConfig.Name = "eth0";
       networkConfig = {
