@@ -24,7 +24,7 @@ rec {
 
   area = check: areas.${check} or (if builtins.substring 0 7 check == "backup-" then "backups" else "uptime");
 
-  containerUpdateOrder = [ "human-ruby" "joffre" "pikle" "rails-relay" "web-access" "n8n" "cloudflared" "filecrypt" "sillytavern" ];
+  containerUpdateOrder = [ "human-ruby" "joffre" "pikle" "rails-relay" "web-access" "n8n" "cloudflared" "filecrypt" ];
 
   containerUpdateTime = name:
     let
