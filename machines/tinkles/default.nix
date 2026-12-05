@@ -11,7 +11,16 @@
       ../../profiles/hypervisor.nix
       ../../modules/monitoring/server.nix
       ../../modules/monitoring/agent.nix
+      ../../modules/auto-update.nix
     ];
+
+  services.autoUpdate = {
+    enable = true;
+    onCalendar = "Fri *-*-* 04:00:00";
+    gatusGroups = [ "tinkles" "public" ];
+  };
+
+  services.healthReport.containerUpdates = true;
 
   networking.hostName = "tinkles";
 

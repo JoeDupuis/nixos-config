@@ -23,6 +23,12 @@ in
     gatusUrl = let fleet = import ../../modules/monitoring/fleet.nix; in "http://${fleet.server.lanAddress}:${toString fleet.server.gatusPort}";
   };
 
+  services.autoUpdate = {
+    onCalendar = "Tue *-*-* 04:00:00";
+    randomizedDelay = "0";
+    gatusGroups = [ "plex" "media" ];
+  };
+
 
   environment.systemPackages = with pkgs; [
     rar

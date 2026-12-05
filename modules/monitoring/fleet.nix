@@ -8,6 +8,7 @@ rec {
     downloads = "No stuck downloads or blocked imports";
     updates = "NixOS release supported, packages updated in last 30 days";
     tailscale-key = "Tailscale login valid for 14 more days";
+    container-updates = "Containers on supported NixOS and auto-updating";
   };
 
   areas = {
@@ -18,11 +19,12 @@ rec {
     downloads = "media";
     updates = "updates";
     tailscale-key = "security";
+    container-updates = "updates";
   };
 
   area = check: areas.${check} or (if builtins.substring 0 7 check == "backup-" then "backups" else "uptime");
 
-  quiet = [ "updates" ];
+  quiet = [ "updates" "container-updates" ];
 
   label = check: labels.${check} or check;
 
@@ -41,7 +43,7 @@ rec {
 
   hosts = {
     tinkles = {
-      checks = [ "disk-space" "failed-units" "updates" "tailscale-key" "smart" "incus" ];
+      checks = [ "disk-space" "failed-units" "updates" "tailscale-key" "container-updates" "smart" "incus" ];
     };
     birdperson = {
       checks = [ "disk-space" "failed-units" "updates" "tailscale-key" "smart" "incus" "backup-twistedjoe" ];

@@ -31,7 +31,8 @@ NEXT_STEPS = {
     "incus": "Ask Claude to start the stopped container on {host}.",
     "backup": "Ask Claude to check the backup job on {host}.",
     "downloads": "Open the Sonarr or Radarr queue; the watchdog could not fix these.",
-    "updates": "Ask Claude to upgrade NixOS on {host} (it comes as a PR).",
+    "updates": "Ask Claude to look at the NixOS updates on {host}.",
+    "container-updates": "Ask Claude to upgrade or set up auto-updates in those containers.",
     "tailscale-key": "Log {host} back in to Tailscale, or turn off key expiry for it in the admin console.",
     "heartbeat": "Check that {host} is powered on and online.",
     "risk": "{next}",
@@ -81,7 +82,7 @@ def describe(entry, meta):
 def severity(meta, ok, reason, recent_trouble):
     if ok:
         return "amber" if recent_trouble else "green"
-    if meta["kind"] == "updates" and "out of support" not in reason:
+    if meta["kind"] in ("updates", "container-updates") and "out of support" not in reason:
         return "amber"
     return "red"
 
