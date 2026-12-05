@@ -5,6 +5,7 @@ rec {
     smart = "Disks healthy per SMART, no bad sectors";
     incus = "All incus containers running";
     backup-twistedjoe = "Borg backup of home succeeded in last 26h";
+    downloads = "No stuck downloads or blocked imports";
   };
 
   label = check: labels.${check} or check;
@@ -26,6 +27,9 @@ rec {
     };
     birdperson = {
       checks = [ "disk-space" "failed-units" "smart" "incus" "backup-twistedjoe" ];
+    };
+    plex = {
+      checks = [ "disk-space" "failed-units" "downloads" ];
     };
   };
 }
