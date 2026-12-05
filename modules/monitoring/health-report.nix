@@ -118,7 +118,7 @@ let
       check_updates() {
         local version release year month eol_year eol_month eol now_month channels age_days
         version=$(cat /run/current-system/nixos-version)
-        release=$(cut -d. -f1,2 <<< "$version")
+        release=$(grep -oE '[0-9]{2}\.[0-9]{2}' <<< "$version" | head -n1 || true)
         now_month=$(date -u +%Y%m)
         if [[ "$version" != *pre* ]] && [[ "$release" =~ ^([0-9]+)\.([0-9]+)$ ]]; then
           year=$((10#''${BASH_REMATCH[1]} + 2000))
