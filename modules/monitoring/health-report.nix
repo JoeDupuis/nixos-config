@@ -182,10 +182,10 @@ let
       }
 
       check_container_updates() {
-        local name status version last when problems="" problem
+        local name status version last when problems="" problem ignore=" ${lib.concatStringsSep " " cfg.incus.ignore} "
         while IFS=, read -r name status; do
           [ "$status" = RUNNING ] || continue
-          case " ${lib.concatStringsSep " " cfg.incus.ignore} " in *" $name "*) continue ;; esac
+          case "$ignore" in *" $name "*) continue ;; esac
           version=$(incus exec "$name" -- cat /run/current-system/nixos-version 2>/dev/null) || continue
           problem=$(unsupported_release "$version")
           if [ -z "$problem" ] && ! incus exec "$name" -- test -e /etc/systemd/system/auto-update.timer; then
