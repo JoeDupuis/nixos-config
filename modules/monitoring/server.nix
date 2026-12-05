@@ -114,6 +114,8 @@ in
     };
   };
 
+  systemd.services.health-report.after = [ "gatus.service" ];
+
   systemd.timers.gatus-outside-ping = {
     wantedBy = [ "timers.target" ];
     timerConfig = {

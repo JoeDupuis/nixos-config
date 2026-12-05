@@ -97,8 +97,8 @@ let
 
       check_incus() {
         local list down
-        if ! list=$(incus list --format csv --columns ns 2>&1); then
-          report incus fail "incus list failed: $list"
+        if ! list=$(incus list --format csv --columns ns 2>"$tmp/.incus-error"); then
+          report incus fail "incus list failed: $(head -c 300 "$tmp/.incus-error")"
           return
         fi
         down=$(awk -F, -v ignore=" ${lib.concatStringsSep " " cfg.incus.ignore} " '$2 != "RUNNING" && index(ignore, " " $1 " ") == 0 { printf "%s(%s) ", $1, tolower($2) }' <<< "$list")
@@ -130,6 +130,7 @@ let
       ${lib.optionalString cfg.incus.enable "check_incus"}
       ${backupLines}
 
+      rm -f "$tmp/.incus-error"
       chmod 0644 "$tmp"/*
       mv -f "$tmp"/* "$out"/
     '';
