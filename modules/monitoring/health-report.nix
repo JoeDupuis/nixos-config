@@ -10,7 +10,10 @@ let
     [ "disk-space" "failed-units" ]
     ++ lib.optional cfg.smart "smart"
     ++ lib.optional cfg.incus.enable "incus"
-    ++ map (name: "backup-${name}") (lib.attrNames cfg.backups);
+    ++ map (name: "backup-${name}") (lib.attrNames cfg.backups)
+    ++ lib.attrNames cfg.extraChecks;
+
+  resultFile = check: cfg.extraChecks.${check} or "${stateDir}/${check}";
 
   backupLines = lib.concatStringsSep "\n" (lib.mapAttrsToList
     (name: backup: "check_backup ${lib.escapeShellArg name} ${toString backup.maxAgeHours}")
@@ -18,7 +21,8 @@ let
 
   collect = pkgs.writeShellApplication {
     name = "health-collect";
-    runtimeInputs = with pkgs; [ coreutils gawk gnugrep systemd smartmontools config.virtualisation.incus.package ];
+    runtimeInputs = with pkgs; [ coreutils gawk gnugrep systemd smartmontools ]
+      ++ lib.optional cfg.incus.enable config.virtualisation.incus.package;
     text = ''
       out=${stateDir}
       tmp=$(mktemp -d "$out/.collect.XXXXXX")
@@ -142,8 +146,7 @@ let
     text = ''
       token=$(cat "$CREDENTIALS_DIRECTORY/token")
       failures=0
-      while read -r check key; do
-        file=${stateDir}/$check
+      while read -r _check key file; do
         if [ -f "$file" ] && [ "$(( $(date +%s) - $(stat -c %Y "$file") ))" -lt 900 ]; then
           state=$(sed -n 1p "$file")
           message=$(sed -n 2p "$file")
@@ -159,7 +162,7 @@ let
           failures=$((failures + 1))
         fi
       done <<'CHECKS'
-      ${lib.concatMapStringsSep "\n" (check: "${check} ${fleet.gatusKey hostName (fleet.label check)}") checkNames}
+      ${lib.concatMapStringsSep "\n" (check: "${check} ${fleet.gatusKey hostName (fleet.label check)} ${resultFile check}") checkNames}
       CHECKS
       [ "$failures" -eq 0 ]
     '';
@@ -193,6 +196,11 @@ in
         type = lib.types.listOf lib.types.str;
         default = [ ];
       };
+    };
+    extraChecks = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      default = { };
+      description = "Checks written by other services: check name to result file (line 1 ok or fail, line 2 message).";
     };
     backups = lib.mkOption {
       default = { };

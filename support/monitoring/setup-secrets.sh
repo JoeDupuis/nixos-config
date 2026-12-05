@@ -2,17 +2,25 @@
 set -euo pipefail
 
 server=${SERVER:-tinkles}
-agents=(tinkles birdperson)
+agents=(tinkles birdperson plex)
 
-read -rsp "ntfy topic (the one notify-push uses): " ntfy_topic
-echo
+target() {
+  if [ "$1" = plex ]; then echo root@plex; else echo "twistedjoe@$1"; fi
+}
+
+ntfy_topic=${NTFY_TOPIC:-}
+if [ -z "$ntfy_topic" ]; then
+  read -rsp "ntfy topic (the one notify-push uses): " ntfy_topic
+  echo
+fi
 
 put_secret() {
   local host=$1 name=$2 content=$3
-  local tmp
-  tmp=$(ssh "$host" 'umask 077; mktemp')
-  printf '%s\n' "$content" | ssh "$host" "cat > $tmp"
-  ssh -t "$host" "sudo install -D -m 600 -o root -g root $tmp /var/lib/secrets/$name; rm -f $tmp"
+  local tmp ssh_target
+  ssh_target=$(target "$host")
+  tmp=$(ssh "$ssh_target" 'umask 077; mktemp')
+  printf '%s\n' "$content" | ssh "$ssh_target" "cat > $tmp"
+  ssh -t "$ssh_target" "sudo install -D -m 600 -o root -g root $tmp /var/lib/secrets/$name; rm -f $tmp"
 }
 
 gatus_env="NTFY_TOPIC=$ntfy_topic"

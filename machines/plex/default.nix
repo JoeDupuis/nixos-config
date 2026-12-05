@@ -13,7 +13,14 @@ in
     <nixpkgs/nixos/modules/virtualisation/lxc-container.nix>
     ../../profiles/kamal.nix
     ../lxc-container
+    ../../modules/monitoring/health-report.nix
+    ../../modules/monitoring/media-watchdog.nix
   ];
+
+  services.healthReport = {
+    enable = true;
+    smart = false;
+  };
 
 
   environment.systemPackages = with pkgs; [

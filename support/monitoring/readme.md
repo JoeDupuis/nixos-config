@@ -18,3 +18,7 @@ Hosts and their pushed checks are listed in `modules/monitoring/fleet.nix`; the 
 ## Adding a host
 
 Import `modules/monitoring/agent.nix`, add the host and its checks to `fleet.nix`, rerun the secrets script with the host in `agents`, and add it in Beszel.
+
+## Media watchdog (plex)
+
+`modules/monitoring/media-watchdog.nix` runs every 10 minutes on plex with only localhost network access and the Sonarr/Radarr API keys. A torrent counts as stuck when it has had no metadata for 2h, no progress for 6h, sat queued for 24h, or failed. The watchdog then removes it with its data, blocklists the release, and grabs the first alternative with 5+ seeders, or starts a new search if there is none. It swaps at most 3 per run and 3 per title per week. After that, and for imports that need a human, the `plex / downloads` check in Gatus goes red. Logs: `journalctl -u media-watchdog`.
