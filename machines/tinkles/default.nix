@@ -11,6 +11,7 @@
       ../../profiles/hypervisor.nix
       ../../modules/monitoring/server.nix
       ../../modules/monitoring/agent.nix
+      ../../modules/backup/incus-containers.nix
       ../../modules/auto-update.nix
     ];
 

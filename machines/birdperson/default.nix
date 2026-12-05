@@ -13,6 +13,8 @@
     ../../modules/jovian.nix
     ../../modules/monitoring/agent.nix
     ../../modules/auto-update.nix
+    ../../modules/backup/server.nix
+    ../../modules/backup/incus-containers.nix
   ];
 
   services.autoUpdate = {

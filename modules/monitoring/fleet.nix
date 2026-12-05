@@ -5,6 +5,7 @@ rec {
     smart = "Disks healthy per SMART, no bad sectors";
     incus = "All incus containers running";
     backup-twistedjoe = "Borg backup of home succeeded in last 26h";
+    backup-containers = "Container backups succeeded in last 26h";
     downloads = "No stuck downloads or blocked imports";
     updates = "NixOS release supported, packages updated in last 30 days";
     tailscale-key = "Tailscale login valid for 14 more days";
@@ -43,10 +44,10 @@ rec {
 
   hosts = {
     tinkles = {
-      checks = [ "disk-space" "failed-units" "updates" "tailscale-key" "container-updates" "smart" "incus" ];
+      checks = [ "disk-space" "failed-units" "updates" "tailscale-key" "container-updates" "smart" "incus" "backup-containers" ];
     };
     birdperson = {
-      checks = [ "disk-space" "failed-units" "updates" "tailscale-key" "smart" "incus" "backup-twistedjoe" ];
+      checks = [ "disk-space" "failed-units" "updates" "tailscale-key" "smart" "incus" "backup-containers" "backup-twistedjoe" ];
     };
     plex = {
       lanAddress = "192.168.8.50";
