@@ -282,7 +282,9 @@ in
     }
     {
       systemd.services = lib.mapAttrs' (name: backup: lib.nameValuePair backup.unit {
-        serviceConfig.ExecStartPost = [ "+${pkgs.coreutils}/bin/touch ${backupDir}/${name}" ];
+        serviceConfig.ExecStopPost = [
+          "+${pkgs.runtimeShell} -c '[ \"$$SERVICE_RESULT\" = success ] && ${pkgs.coreutils}/bin/touch ${backupDir}/${name}; true'"
+        ];
       }) cfg.backups;
     }
   ]);
