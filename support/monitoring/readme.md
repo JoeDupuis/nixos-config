@@ -27,7 +27,7 @@ Import `modules/monitoring/agent.nix`, add the host and its checks to `fleet.nix
 
 `http://tinkles/` (tailnet only) shows five areas (Uptime, Backups, Media, Updates, Security) as green, amber or red, with the reason and the next step for anything that isn't green. `modules/monitoring/status-page.py` reads Gatus every 2 minutes and writes `/var/lib/status-page/status.json`; nginx serves it with a static page. Amber means a check recovered in the last 24 hours, packages are over 30 days old, or a known risk is open.
 
-Known risks that no check can see (audit findings) live in `/var/lib/status-page/risks.json` on tinkles, not in this public repo: a list of `{ "title", "where", "severity": "high" | "medium", "why", "next", "since", "done" }`. Set `done: true` or remove an entry once fixed.
+Known risks that no check can see (audit findings) live in `/var/lib/status-page/risks.json` on tinkles, not in this public repo: a list of `{ "title", "where", "area" (default security), "severity": "high" | "medium", "why", "next", "since", "done" }`. Set `done: true` or remove an entry once fixed.
 
 Every Monday at 9:00 the same script sends one quiet ntfy push with each area's color and what needs a look, linking to the page.
 

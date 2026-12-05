@@ -109,7 +109,7 @@ def load_risks():
         if risk.get("done"):
             continue
         items.append({
-            "area": "security",
+            "area": risk.get("area", "security"),
             "title": risk["title"],
             "host": risk.get("where", ""),
             "status": "red" if risk.get("severity") == "high" else "amber",
