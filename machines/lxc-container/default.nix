@@ -3,7 +3,14 @@
   imports = [
     <nixpkgs/nixos/modules/virtualisation/lxc-container.nix>
     ../../profiles/kamal.nix
+    ../../modules/auto-update.nix
   ];
+
+  services.autoUpdate = {
+    enable = lib.mkDefault true;
+    onCalendar = lib.mkDefault "Thu *-*-* 03:00:00";
+    randomizedDelay = lib.mkDefault "4h";
+  };
 
 
   networking = {

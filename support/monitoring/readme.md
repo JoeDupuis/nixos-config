@@ -32,3 +32,7 @@ Known risks that no check can see (audit findings) live in `/var/lib/status-page
 Every Monday at 9:00 the same script sends one quiet ntfy push with each area's color and what needs a look, linking to the page.
 
 Each host also reports two checks for the page: `updates` (NixOS release still supported, root channel updated in the last 30 days; never pushes an alert) and `tailscale-key` (Tailscale login valid for 14 more days).
+
+## Automatic updates
+
+`modules/auto-update.nix` updates each machine from its NixOS channel once a week, one machine per night: plex Tuesday 04:00, birdperson Wednesday 04:00, the tinkles containers Thursday between 03:00 and 07:00, tinkles Friday 04:00. It runs `nix-channel --update` and `nixos-rebuild switch`, waits 8 minutes, then compares with before: a systemd unit that newly failed, a docker or incus container that stopped, or a Gatus check in the machine's groups that went from green to red rolls the channel and the system back. The result is in `/var/lib/auto-update/last` and shows on the status page's Updates tile. It never moves to a new NixOS release; that stays a reviewed PR. It does not reboot, so new kernels wait for the next reboot.

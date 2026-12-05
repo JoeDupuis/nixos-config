@@ -12,7 +12,14 @@
     ../../modules/plasma.nix
     ../../modules/jovian.nix
     ../../modules/monitoring/agent.nix
+    ../../modules/auto-update.nix
   ];
+
+  services.autoUpdate = {
+    enable = true;
+    onCalendar = "Wed *-*-* 04:00:00";
+    gatusGroups = [ "birdperson" ];
+  };
 
   networking.hostName = "birdperson";
 

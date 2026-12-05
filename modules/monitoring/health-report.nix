@@ -9,6 +9,7 @@ let
   checkNames =
     [ "disk-space" "failed-units" "updates" ]
     ++ lib.optional cfg.tailscale "tailscale-key"
+    ++ lib.optional cfg.containerUpdates "container-updates"
     ++ lib.optional cfg.smart "smart"
     ++ lib.optional cfg.incus.enable "incus"
     ++ map (name: "backup-${name}") (lib.attrNames cfg.backups)
@@ -115,25 +116,58 @@ let
         fi
       }
 
+      unsupported_release() {
+        local version=$1 release year month eol_year eol_month
+        release=$(grep -oE '[0-9]{2}\.[0-9]{2}' <<< "$version" | head -n1 || true)
+        [[ "$version" != *pre* ]] && [[ "$release" =~ ^([0-9]+)\.([0-9]+)$ ]] || return 0
+        year=$((10#''${BASH_REMATCH[1]} + 2000))
+        month=$((10#''${BASH_REMATCH[2]}))
+        if [ "$month" -le 6 ]; then
+          eol_year=$year eol_month=12
+        else
+          eol_year=$((year + 1)) eol_month=6
+        fi
+        if [ "$(date -u +%Y%m)" -gt "$(printf '%04d%02d' "$eol_year" "$eol_month")" ]; then
+          printf 'NixOS %s is out of support since %04d-%02d' "$release" "$eol_year" "$eol_month"
+        fi
+      }
+
+      auto_update_problem() {
+        local last=$1 when=$2 state message age_days
+        if [ -z "$last" ]; then
+          echo "auto-update has not run yet"
+          return
+        fi
+        state=$(sed -n 1p <<< "$last")
+        message=$(sed -n 2p <<< "$last")
+        age_days=$(( ($(date +%s) - when) / 86400 ))
+        if [ "$state" != ok ]; then
+          echo "auto-update $state $(date -d "@$when" +%F): $message"
+        elif [ "$age_days" -gt 9 ]; then
+          echo "auto-update last ran ''${age_days} days ago"
+        fi
+      }
+
       check_updates() {
-        local version release year month eol_year eol_month eol now_month channels age_days
+        local version release unsupported channels age_days problem
         version=$(cat /run/current-system/nixos-version)
         release=$(grep -oE '[0-9]{2}\.[0-9]{2}' <<< "$version" | head -n1 || true)
-        now_month=$(date -u +%Y%m)
-        if [[ "$version" != *pre* ]] && [[ "$release" =~ ^([0-9]+)\.([0-9]+)$ ]]; then
-          year=$((10#''${BASH_REMATCH[1]} + 2000))
-          month=$((10#''${BASH_REMATCH[2]}))
-          if [ "$month" -le 6 ]; then
-            eol_year=$year eol_month=12
-          else
-            eol_year=$((year + 1)) eol_month=6
-          fi
-          eol=$(printf '%04d%02d' "$eol_year" "$eol_month")
-          if [ "$now_month" -gt "$eol" ]; then
-            report updates fail "NixOS $release is out of support since $eol_year-$(printf '%02d' "$eol_month"), upgrade to a newer release"
-            return
-          fi
+        unsupported=$(unsupported_release "$version")
+        if [ -n "$unsupported" ]; then
+          report updates fail "$unsupported, upgrade to a newer release"
+          return
         fi
+        ${lib.optionalString cfg.autoUpdate ''
+        if [ -e /var/lib/auto-update/last ]; then
+          problem=$(auto_update_problem "$(cat /var/lib/auto-update/last)" "$(stat -c %Y /var/lib/auto-update/last)")
+        else
+          problem=$(auto_update_problem "" 0)
+        fi
+        if [ -n "$problem" ] && [ "$problem" != "auto-update has not run yet" ]; then
+          report updates fail "$problem"
+          return
+        fi
+        ''}
         channels=/nix/var/nix/profiles/per-user/root/channels
         if [ ! -e "$channels" ]; then
           report updates fail "no root nix channel found to date the packages"
@@ -144,6 +178,31 @@ let
           report updates fail "NixOS $release, packages last updated ''${age_days} days ago"
         else
           report updates ok "NixOS $release, packages updated ''${age_days} days ago"
+        fi
+      }
+
+      check_container_updates() {
+        local name status version last when problems="" problem ignore=" ${lib.concatStringsSep " " (cfg.incus.ignore ++ cfg.retiredContainers)} "
+        while IFS=, read -r name status; do
+          [ "$status" = RUNNING ] || continue
+          case "$ignore" in *" $name "*) continue ;; esac
+          version=$(incus exec "$name" --disable-stdin -- cat /run/current-system/nixos-version 2>/dev/null) || continue
+          problem=$(unsupported_release "$version")
+          if [ -z "$problem" ] && ! incus exec "$name" --disable-stdin -- test -e /etc/systemd/system/auto-update.timer; then
+            problem="auto-update not set up"
+          elif [ -z "$problem" ]; then
+            last=$(incus exec "$name" --disable-stdin -- cat /var/lib/auto-update/last 2>/dev/null || true)
+            when=$(incus exec "$name" --disable-stdin -- stat -c %Y /var/lib/auto-update/last 2>/dev/null || echo 0)
+            [ -z "$last" ] || problem=$(auto_update_problem "$last" "$when")
+          fi
+          if [ -n "$problem" ]; then
+            problems="$problems$name: $problem; "
+          fi
+        done < <(incus list --format csv --columns ns)
+        if [ -n "$problems" ]; then
+          report container-updates fail "''${problems%; }"
+        else
+          report container-updates ok "all NixOS containers supported and auto-updating"
         fi
       }
 
@@ -184,6 +243,7 @@ let
       check_failed_units
       check_updates
       ${lib.optionalString cfg.tailscale "check_tailscale_key"}
+      ${lib.optionalString cfg.containerUpdates "check_container_updates"}
       ${lib.optionalString cfg.smart "check_smart"}
       ${lib.optionalString cfg.incus.enable "check_incus"}
       ${backupLines}
@@ -240,6 +300,20 @@ in
     tailscale = lib.mkOption {
       type = lib.types.bool;
       default = config.services.tailscale.enable;
+    };
+    autoUpdate = lib.mkOption {
+      type = lib.types.bool;
+      default = config.services.autoUpdate.enable or false;
+    };
+    containerUpdates = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Also check that every NixOS incus container is supported and auto-updating.";
+    };
+    retiredContainers = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      description = "Containers left as they are on purpose; the update check skips them.";
     };
     maxPackageAgeDays = lib.mkOption {
       type = lib.types.int;
