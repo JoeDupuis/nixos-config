@@ -5,7 +5,7 @@ let
   server = fleet.server;
 
   ntfy = {
-    type = "ntfy";
+    type = "custom";
     failure-threshold = 3;
     success-threshold = 2;
     send-on-resolved = true;
@@ -18,11 +18,11 @@ let
     alerts = [ ntfy ];
   };
 
-  publicSite = name: extra: httpCheck "public" name "https://${name}"
+  publicSite = host: what: extra: httpCheck "public" "${host}: ${what}" "https://${host}"
     ([ "[CERTIFICATE_EXPIRATION] > 168h" ] ++ extra);
 
   pushed = host: check: {
-    name = check;
+    name = fleet.label check;
     group = host;
     token = "\${HEALTH_TOKEN_${lib.toUpper host}}";
     heartbeat.interval = "20m";
@@ -55,28 +55,40 @@ in
         type = "sqlite";
         path = "/var/lib/gatus/data.db";
       };
-      alerting.ntfy = {
-        url = "https://ntfy.sh";
-        topic = "\${NTFY_TOPIC}";
-        priority = 4;
+      alerting.custom = {
+        url = "https://ntfy.sh/\${NTFY_TOPIC}";
+        method = "POST";
+        headers = {
+          Title = "Infra alert";
+          Priority = "4";
+        };
+        body = "[ALERT_TRIGGERED_OR_RESOLVED] [ENDPOINT_GROUP]: [ENDPOINT_NAME]\n[RESULT_ERRORS]";
+        placeholders.ALERT_TRIGGERED_OR_RESOLVED = {
+          TRIGGERED = "RED";
+          RESOLVED = "Back to green";
+        };
+        overrides = map (group: {
+          inherit group;
+          body = "[ALERT_TRIGGERED_OR_RESOLVED] [ENDPOINT_NAME]\n[RESULT_CONDITIONS]\n[RESULT_ERRORS]";
+        }) [ "public" "media" ];
       };
       endpoints = [
-        ((publicSite "dupuis.io" [ "[STATUS] == 301" ]) // { client = { timeout = "15s"; ignore-redirect = true; }; })
-        (publicSite "joe.dupuis.io" [ "[STATUS] == 200" ])
-        (publicSite "filecrypt.dupuis.io" [ "[STATUS] == 200" ])
-        (publicSite "rrc.dupuis.io" [ "[STATUS] == 200" ])
-        (publicSite "pikle.dupuis.io" [ "[STATUS] == 200" ])
-        (publicSite "human-ruby.dupuis.io" [ "[STATUS] == 200" ])
-        (publicSite "joffre.dupuis.io" [ "[STATUS] == 200" ])
-        (publicSite "web-access.dupuis.io" [ "[STATUS] == 401" ])
-        (publicSite "discord-access.dupuis.io" [ "[STATUS] == 401" ])
-        (publicSite "hey.dupuis.io" [ "[STATUS] == 401" ])
-        (httpCheck "media" "plex" "https://plex.dupuis.io/identity" [ "[STATUS] == 200" ])
-        (httpCheck "media" "sonarr" "https://sonarr.dupuis.io/ping" [ "[STATUS] == 200" ])
-        (httpCheck "media" "radarr" "https://radarr.dupuis.io/ping" [ "[STATUS] == 200" ])
-        (httpCheck "media" "prowlarr" "https://prowlarr.dupuis.io/ping" [ "[STATUS] == 200" ])
-        (httpCheck "media" "overseerr" "https://overseerr.dupuis.io/api/v1/status" [ "[STATUS] == 200" ])
-        (httpCheck "media" "qbittorrent" "https://qbit.dupuis.io/" [ "[STATUS] == 200" ])
+        (publicSite "dupuis.io" "redirects to joe.dupuis.io, TLS valid 7d+" [ "[STATUS] == 301" ] // { client = { timeout = "15s"; ignore-redirect = true; }; })
+        (publicSite "joe.dupuis.io" "page loads, TLS valid 7d+" [ "[STATUS] == 200" ])
+        (publicSite "filecrypt.dupuis.io" "login page loads, TLS valid 7d+" [ "[STATUS] == 200" ])
+        (publicSite "rrc.dupuis.io" "login page loads, TLS valid 7d+" [ "[STATUS] == 200" ])
+        (publicSite "pikle.dupuis.io" "login page loads, TLS valid 7d+" [ "[STATUS] == 200" ])
+        (publicSite "human-ruby.dupuis.io" "page loads, TLS valid 7d+" [ "[STATUS] == 200" ])
+        (publicSite "joffre.dupuis.io" "login page loads, TLS valid 7d+" [ "[STATUS] == 200" ])
+        (publicSite "web-access.dupuis.io" "Cloudflare Access login answers, TLS valid 7d+" [ "[STATUS] == 401" ])
+        (publicSite "discord-access.dupuis.io" "Cloudflare Access login answers, TLS valid 7d+" [ "[STATUS] == 401" ])
+        (publicSite "hey.dupuis.io" "Cloudflare Access login answers, TLS valid 7d+" [ "[STATUS] == 401" ])
+        (httpCheck "media" "Plex: server answers (/identity)" "https://plex.dupuis.io/identity" [ "[STATUS] == 200" ])
+        (httpCheck "media" "Sonarr: app answers (/ping)" "https://sonarr.dupuis.io/ping" [ "[STATUS] == 200" "[BODY].status == OK" ])
+        (httpCheck "media" "Radarr: app answers (/ping)" "https://radarr.dupuis.io/ping" [ "[STATUS] == 200" "[BODY].status == OK" ])
+        (httpCheck "media" "Prowlarr: app answers (/ping)" "https://prowlarr.dupuis.io/ping" [ "[STATUS] == 200" "[BODY].status == OK" ])
+        (httpCheck "media" "Overseerr: API status answers" "https://overseerr.dupuis.io/api/v1/status" [ "[STATUS] == 200" ])
+        (httpCheck "media" "qBittorrent: web UI loads" "https://qbit.dupuis.io/" [ "[STATUS] == 200" ])
       ];
       external-endpoints = lib.concatLists (lib.mapAttrsToList
         (host: hostCfg: map (pushed host) hostCfg.checks)

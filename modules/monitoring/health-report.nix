@@ -142,7 +142,7 @@ let
     text = ''
       token=$(cat "$CREDENTIALS_DIRECTORY/token")
       failures=0
-      for check in ${lib.concatStringsSep " " checkNames}; do
+      while read -r check key; do
         file=${stateDir}/$check
         if [ -f "$file" ] && [ "$(( $(date +%s) - $(stat -c %Y "$file") ))" -lt 900 ]; then
           state=$(sed -n 1p "$file")
@@ -155,10 +155,12 @@ let
         [ "$state" = ok ] && success=true
         error=$(jq -rn --arg m "$message" '$m | @uri')
         if ! curl -fsS -m 20 -X POST -H "Authorization: Bearer $token" \
-          "${cfg.gatusUrl}/api/v1/endpoints/${hostName}_$check/external?success=$success&error=$error" >/dev/null; then
+          "${cfg.gatusUrl}/api/v1/endpoints/$key/external?success=$success&error=$error" >/dev/null; then
           failures=$((failures + 1))
         fi
-      done
+      done <<'CHECKS'
+      ${lib.concatMapStringsSep "\n" (check: "${check} ${fleet.gatusKey hostName (fleet.label check)}") checkNames}
+      CHECKS
       [ "$failures" -eq 0 ]
     '';
   };
@@ -208,7 +210,10 @@ in
 
   config = lib.mkIf cfg.enable (lib.mkMerge [
     {
-      assertions = [{
+      assertions = map (check: {
+        assertion = builtins.match "[A-Za-z0-9 ,-]+" (fleet.label check) != null;
+        message = "Gatus label for ${check} may only use letters, digits, spaces, commas and dashes so its push URL works";
+      }) checkNames ++ [{
         assertion = (fleet.hosts.${hostName} or { checks = [ ]; }).checks == checkNames;
         message = "healthReport checks for ${hostName} (${toString checkNames}) must match modules/monitoring/fleet.nix so Gatus expects them";
       }];
