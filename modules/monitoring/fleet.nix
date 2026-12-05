@@ -6,7 +6,23 @@ rec {
     incus = "All incus containers running";
     backup-twistedjoe = "Borg backup of home succeeded in last 26h";
     downloads = "No stuck downloads or blocked imports";
+    updates = "NixOS release supported, packages updated in last 30 days";
+    tailscale-key = "Tailscale login valid for 14 more days";
   };
+
+  areas = {
+    disk-space = "uptime";
+    failed-units = "uptime";
+    smart = "uptime";
+    incus = "uptime";
+    downloads = "media";
+    updates = "updates";
+    tailscale-key = "security";
+  };
+
+  area = check: areas.${check} or (if builtins.substring 0 7 check == "backup-" then "backups" else "uptime");
+
+  quiet = [ "updates" ];
 
   label = check: labels.${check} or check;
 
@@ -19,19 +35,20 @@ rec {
     tailnetAddress = "100.120.241.49";
     lanAddress = "192.168.8.40";
     gatusPort = 8095;
+    statusPagePort = 80;
     beszelPort = 8090;
   };
 
   hosts = {
     tinkles = {
-      checks = [ "disk-space" "failed-units" "smart" "incus" ];
+      checks = [ "disk-space" "failed-units" "updates" "tailscale-key" "smart" "incus" ];
     };
     birdperson = {
-      checks = [ "disk-space" "failed-units" "smart" "incus" "backup-twistedjoe" ];
+      checks = [ "disk-space" "failed-units" "updates" "tailscale-key" "smart" "incus" "backup-twistedjoe" ];
     };
     plex = {
       lanAddress = "192.168.8.50";
-      checks = [ "disk-space" "failed-units" "downloads" ];
+      checks = [ "disk-space" "failed-units" "updates" "tailscale-key" "downloads" ];
     };
   };
 }

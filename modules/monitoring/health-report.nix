@@ -7,7 +7,8 @@ let
   backupDir = "/var/lib/backup-status";
 
   checkNames =
-    [ "disk-space" "failed-units" ]
+    [ "disk-space" "failed-units" "updates" ]
+    ++ lib.optional cfg.tailscale "tailscale-key"
     ++ lib.optional cfg.smart "smart"
     ++ lib.optional cfg.incus.enable "incus"
     ++ map (name: "backup-${name}") (lib.attrNames cfg.backups)
@@ -21,8 +22,9 @@ let
 
   collect = pkgs.writeShellApplication {
     name = "health-collect";
-    runtimeInputs = with pkgs; [ coreutils gawk gnugrep systemd smartmontools ]
-      ++ lib.optional cfg.incus.enable config.virtualisation.incus.package;
+    runtimeInputs = with pkgs; [ coreutils gawk gnugrep gnused jq systemd smartmontools ]
+      ++ lib.optional cfg.incus.enable config.virtualisation.incus.package
+      ++ lib.optional cfg.tailscale config.services.tailscale.package;
     text = ''
       out=${stateDir}
       tmp=$(mktemp -d "$out/.collect.XXXXXX")
@@ -113,6 +115,56 @@ let
         fi
       }
 
+      check_updates() {
+        local version release year month eol_year eol_month eol now_month channels age_days
+        version=$(cat /run/current-system/nixos-version)
+        release=$(grep -oE '[0-9]{2}\.[0-9]{2}' <<< "$version" | head -n1 || true)
+        now_month=$(date -u +%Y%m)
+        if [[ "$version" != *pre* ]] && [[ "$release" =~ ^([0-9]+)\.([0-9]+)$ ]]; then
+          year=$((10#''${BASH_REMATCH[1]} + 2000))
+          month=$((10#''${BASH_REMATCH[2]}))
+          if [ "$month" -le 6 ]; then
+            eol_year=$year eol_month=12
+          else
+            eol_year=$((year + 1)) eol_month=6
+          fi
+          eol=$(printf '%04d%02d' "$eol_year" "$eol_month")
+          if [ "$now_month" -gt "$eol" ]; then
+            report updates fail "NixOS $release is out of support since $eol_year-$(printf '%02d' "$eol_month"), upgrade to a newer release"
+            return
+          fi
+        fi
+        channels=/nix/var/nix/profiles/per-user/root/channels
+        if [ ! -e "$channels" ]; then
+          report updates fail "no root nix channel found to date the packages"
+          return
+        fi
+        age_days=$(( ($(date +%s) - $(stat -c %Y "$channels")) / 86400 ))
+        if [ "$age_days" -gt ${toString cfg.maxPackageAgeDays} ]; then
+          report updates fail "NixOS $release, packages last updated ''${age_days} days ago"
+        else
+          report updates ok "NixOS $release, packages updated ''${age_days} days ago"
+        fi
+      }
+
+      check_tailscale_key() {
+        local expiry left_days
+        if ! expiry=$(tailscale status --self --peers=false --json 2>"$tmp/.tailscale-error" | jq -r '.Self.KeyExpiry // empty'); then
+          report tailscale-key fail "tailscale status failed: $(head -c 200 "$tmp/.tailscale-error")"
+          return
+        fi
+        if [ -z "$expiry" ]; then
+          report tailscale-key ok "key expiry disabled"
+          return
+        fi
+        left_days=$(( ($(date -d "$expiry" +%s) - $(date +%s)) / 86400 ))
+        if [ "$left_days" -lt 14 ]; then
+          report tailscale-key fail "Tailscale login expires $(date -d "$expiry" +%F) (in ''${left_days} days)"
+        else
+          report tailscale-key ok "Tailscale login expires in ''${left_days} days"
+        fi
+      }
+
       check_backup() {
         local name=$1 max_hours=$2 marker age_hours
         marker=${backupDir}/$name
@@ -130,11 +182,13 @@ let
 
       check_disk
       check_failed_units
+      check_updates
+      ${lib.optionalString cfg.tailscale "check_tailscale_key"}
       ${lib.optionalString cfg.smart "check_smart"}
       ${lib.optionalString cfg.incus.enable "check_incus"}
       ${backupLines}
 
-      rm -f "$tmp/.incus-error"
+      rm -f "$tmp/.incus-error" "$tmp/.tailscale-error"
       chmod 0644 "$tmp"/*
       mv -f "$tmp"/* "$out"/
     '';
@@ -182,6 +236,14 @@ in
     diskThreshold = lib.mkOption {
       type = lib.types.int;
       default = 90;
+    };
+    tailscale = lib.mkOption {
+      type = lib.types.bool;
+      default = config.services.tailscale.enable;
+    };
+    maxPackageAgeDays = lib.mkOption {
+      type = lib.types.int;
+      default = 30;
     };
     smart = lib.mkOption {
       type = lib.types.bool;

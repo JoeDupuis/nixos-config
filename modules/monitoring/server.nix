@@ -26,7 +26,7 @@ let
     group = host;
     token = "\${HEALTH_TOKEN_${lib.toUpper host}}";
     heartbeat.interval = "20m";
-    alerts = [ (ntfy // { failure-threshold = 2; success-threshold = 1; }) ];
+    alerts = lib.optional (!lib.elem check fleet.quiet) (ntfy // { failure-threshold = 2; success-threshold = 1; });
   };
 
   outsidePing = pkgs.writeShellApplication {
@@ -39,7 +39,7 @@ let
   };
 in
 {
-  imports = [ ./beszel-compat.nix ];
+  imports = [ ./beszel-compat.nix ./status-page.nix ];
 
   services.gatus = {
     enable = true;
