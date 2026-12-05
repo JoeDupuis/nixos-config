@@ -20,7 +20,10 @@
     gatusGroups = [ "tinkles" "public" ];
   };
 
-  services.healthReport.containerUpdates = true;
+  services.healthReport = {
+    containerUpdates = true;
+    retiredContainers = [ "beankeeper" "beankeeper-staging" "mimicbay" "summoncircle" ];
+  };
 
   networking.hostName = "tinkles";
 

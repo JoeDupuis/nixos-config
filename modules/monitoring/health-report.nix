@@ -182,7 +182,7 @@ let
       }
 
       check_container_updates() {
-        local name status version last when problems="" problem ignore=" ${lib.concatStringsSep " " cfg.incus.ignore} "
+        local name status version last when problems="" problem ignore=" ${lib.concatStringsSep " " (cfg.incus.ignore ++ cfg.retiredContainers)} "
         while IFS=, read -r name status; do
           [ "$status" = RUNNING ] || continue
           case "$ignore" in *" $name "*) continue ;; esac
@@ -309,6 +309,11 @@ in
       type = lib.types.bool;
       default = false;
       description = "Also check that every NixOS incus container is supported and auto-updating.";
+    };
+    retiredContainers = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      description = "Containers left as they are on purpose; the update check skips them.";
     };
     maxPackageAgeDays = lib.mkOption {
       type = lib.types.int;
