@@ -15,7 +15,8 @@ in
     serviceConfig = {
       Type = "oneshot";
       ExecStart = lib.getExe watchdog;
-      DynamicUser = true;
+      User = "media-watchdog";
+      Group = "media-watchdog";
       LoadCredential = [
         "sonarr:/var/lib/sonarr/.config/NzbDrone/config.xml"
         "radarr:/var/lib/radarr/.config/Radarr/config.xml"
@@ -36,6 +37,12 @@ in
       SystemCallFilter = [ "@system-service" ];
     };
   };
+
+  users.users.media-watchdog = {
+    isSystemUser = true;
+    group = "media-watchdog";
+  };
+  users.groups.media-watchdog = { };
 
   systemd.timers.media-watchdog = {
     wantedBy = [ "timers.target" ];
