@@ -9,7 +9,6 @@
 
   boot.kernelModules = [ "kvm-intel"  ];
   boot.extraModulePackages = [ ];
-  boot.kernelParams = [ "ip=dhcp" ];
 
   boot.initrd = {
     luks.devices = {
@@ -19,13 +18,16 @@
     };
     kernelModules = [ ];
     availableKernelModules = [ "xhci_pci" "ahci" "nvme" "usbhid" "usb_storage" "sd_mod" "e1000e"];
+    systemd.users.root.shell = "/bin/systemd-tty-ask-password-agent";
+    systemd.network.networks."10-lan" = {
+      matchConfig.Name = "eno2";
+      address = [ "192.168.8.40/24" ];
+    };
     network = {
       enable = true;
-      postCommands = "/bin/ip -4 a add dev eno2 192.168.8.40/24";
       flushBeforeStage2 = true;
       ssh = {
         enable = true;
-        shell = "/bin/cryptsetup-askpass";
         authorizedKeys = config.users.users.twistedjoe.openssh.authorizedKeys.keys;
         hostKeys = [
           "/etc/secrets/initrd/ssh_host_rsa_key"
@@ -36,7 +38,7 @@
   };
 
   fileSystems."/" =
-    { device = "/dev/disk/by-label/nixos";
+    { device = "/dev/mapper/luks-root";
       fsType = "ext4";
     };
 
