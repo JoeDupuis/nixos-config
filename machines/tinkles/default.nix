@@ -9,6 +9,8 @@
     [ # Include the results of the hardware scan.
       ./hardware-configuration.nix
       ../../profiles/hypervisor.nix
+      ../../modules/monitoring/server.nix
+      ../../modules/monitoring/agent.nix
     ];
 
   networking.hostName = "tinkles";
