@@ -186,13 +186,13 @@ let
         while IFS=, read -r name status; do
           [ "$status" = RUNNING ] || continue
           case "$ignore" in *" $name "*) continue ;; esac
-          version=$(incus exec "$name" -- cat /run/current-system/nixos-version 2>/dev/null) || continue
+          version=$(incus exec "$name" --disable-stdin -- cat /run/current-system/nixos-version 2>/dev/null) || continue
           problem=$(unsupported_release "$version")
-          if [ -z "$problem" ] && ! incus exec "$name" -- test -e /etc/systemd/system/auto-update.timer; then
+          if [ -z "$problem" ] && ! incus exec "$name" --disable-stdin -- test -e /etc/systemd/system/auto-update.timer; then
             problem="auto-update not set up"
           elif [ -z "$problem" ]; then
-            last=$(incus exec "$name" -- cat /var/lib/auto-update/last 2>/dev/null || true)
-            when=$(incus exec "$name" -- stat -c %Y /var/lib/auto-update/last 2>/dev/null || echo 0)
+            last=$(incus exec "$name" --disable-stdin -- cat /var/lib/auto-update/last 2>/dev/null || true)
+            when=$(incus exec "$name" --disable-stdin -- stat -c %Y /var/lib/auto-update/last 2>/dev/null || echo 0)
             [ -z "$last" ] || problem=$(auto_update_problem "$last" "$when")
           fi
           if [ -n "$problem" ]; then
