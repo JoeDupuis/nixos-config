@@ -22,3 +22,13 @@ Import `modules/monitoring/agent.nix`, add the host and its checks to `fleet.nix
 ## Media watchdog (plex)
 
 `modules/monitoring/media-watchdog.nix` runs every 10 minutes on plex with only localhost network access and the Sonarr/Radarr API keys. A torrent counts as stuck when it has had no metadata for 2h, no progress for 6h, sat queued for 24h, or failed. The watchdog then removes it with its data, blocklists the release, and grabs the first alternative with 5+ seeders, or starts a new search if there is none. It swaps at most 3 per run and 3 per title per week. After that, and for imports that need a human, the `plex / downloads` check in Gatus goes red. Logs: `journalctl -u media-watchdog`.
+
+## Status page
+
+`http://tinkles/` (tailnet only) shows five areas (Uptime, Backups, Media, Updates, Security) as green, amber or red, with the reason and the next step for anything that isn't green. `modules/monitoring/status-page.py` reads Gatus every 2 minutes and writes `/var/lib/status-page/status.json`; nginx serves it with a static page. Amber means a check recovered in the last 24 hours, packages are over 30 days old, or a known risk is open.
+
+Known risks that no check can see (audit findings) live in `/var/lib/status-page/risks.json` on tinkles, not in this public repo: a list of `{ "title", "where", "severity": "high" | "medium", "why", "next", "since", "done" }`. Set `done: true` or remove an entry once fixed.
+
+Every Monday at 9:00 the same script sends one quiet ntfy push with each area's color and what needs a look, linking to the page.
+
+Each host also reports two checks for the page: `updates` (NixOS release still supported, root channel updated in the last 30 days; never pushes an alert) and `tailscale-key` (Tailscale login valid for 14 more days).
