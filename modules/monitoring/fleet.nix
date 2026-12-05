@@ -17,6 +17,7 @@ rec {
   server = {
     host = "tinkles";
     tailnetAddress = "100.120.241.49";
+    lanAddress = "192.168.8.40";
     gatusPort = 8095;
     beszelPort = 8090;
   };
@@ -29,6 +30,7 @@ rec {
       checks = [ "disk-space" "failed-units" "smart" "incus" "backup-twistedjoe" ];
     };
     plex = {
+      lanAddress = "192.168.8.50";
       checks = [ "disk-space" "failed-units" "downloads" ];
     };
   };

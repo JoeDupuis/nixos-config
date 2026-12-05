@@ -20,6 +20,7 @@ in
   services.healthReport = {
     enable = true;
     smart = false;
+    gatusUrl = let fleet = import ../../modules/monitoring/fleet.nix; in "http://${fleet.server.lanAddress}:${toString fleet.server.gatusPort}";
   };
 
 

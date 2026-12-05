@@ -103,6 +103,10 @@ in
     port = server.beszelPort;
   };
 
+  networking.firewall.extraInputRules = ''
+    ip saddr ${fleet.hosts.plex.lanAddress} tcp dport ${toString server.gatusPort} accept
+  '';
+
   networking.firewall.interfaces."tailscale0".allowedTCPPorts = [
     server.gatusPort
     server.beszelPort
