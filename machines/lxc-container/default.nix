@@ -8,8 +8,7 @@
 
   services.autoUpdate = {
     enable = lib.mkDefault true;
-    onCalendar = lib.mkDefault "Thu *-*-* 03:00:00";
-    randomizedDelay = lib.mkDefault "4h";
+    onCalendar = lib.mkDefault ((import ../../modules/monitoring/fleet.nix).containerUpdateTime config.networking.hostName);
   };
 
 

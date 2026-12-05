@@ -24,6 +24,16 @@ rec {
 
   area = check: areas.${check} or (if builtins.substring 0 7 check == "backup-" then "backups" else "uptime");
 
+  containerUpdateOrder = [ "human-ruby" "joffre" "pikle" "rails-relay" "web-access" "n8n" "cloudflared" "filecrypt" ];
+
+  containerUpdateTime = name:
+    let
+      index = builtins.foldl' (found: i: if found == null && builtins.elemAt containerUpdateOrder i == name then i else found)
+        null (builtins.genList (i: i) (builtins.length containerUpdateOrder));
+      minutes = 120 + 25 * (if index == null then builtins.length containerUpdateOrder else index);
+      pad = n: if n < 10 then "0${toString n}" else toString n;
+    in "Thu *-*-* ${pad (minutes / 60)}:${pad (minutes - 60 * (minutes / 60))}:00";
+
   quiet = [ "updates" "container-updates" ];
 
   label = check: labels.${check} or check;
