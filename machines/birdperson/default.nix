@@ -13,6 +13,7 @@
     ../../modules/jovian.nix
     ../../modules/monitoring/agent.nix
     ../../modules/auto-update.nix
+    ./plex-config-backup.nix
   ];
 
   services.autoUpdate = {
