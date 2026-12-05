@@ -139,7 +139,14 @@
         "/home/twistedjoe/Public"
         "/home/twistedjoe/.config/chromium"
       ];
+      exclude = [ "sh:**/.wh.*" ];
       compression = "lz4";
+      prune.keep = {
+        within = "1d";
+        daily = 14;
+        weekly = 8;
+        monthly = -1;
+      };
     };
   };
 
