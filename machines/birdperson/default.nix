@@ -11,6 +11,7 @@
     ../../modules/claude-code.nix
     ../../modules/plasma.nix
     ../../modules/jovian.nix
+    ../../modules/monitoring/agent.nix
   ];
 
   networking.hostName = "birdperson";
@@ -140,6 +141,11 @@
       ];
       compression = "lz4";
     };
+  };
+
+  services.healthReport = {
+    incus.ignore = [ "cloudflared" "maintenance" ];
+    backups.twistedjoe.unit = "borgbackup-job-twistedjoe";
   };
 
 

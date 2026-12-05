@@ -1,0 +1,20 @@
+# Monitoring
+
+- **Gatus** on tinkles (`http://tinkles:8095`, tailnet only): checks the public sites and the media apps over HTTP, and receives results pushed by each host. Red results go to the ntfy topic as a phone push; nothing else notifies.
+- **Health report** on every host (`modules/monitoring/agent.nix`): every 5 minutes a root collector with no network checks disk fill (90%), SMART, failed systemd units, incus containers and backup age, then an unprivileged pusher sends the results to Gatus with a per-host token. Gatus holds no keys or access to any host. If a host stops reporting for 20 minutes, its checks go red.
+- **Backups**: a backup unit listed in `services.healthReport.backups` touches `/var/lib/backup-status/<name>` when it succeeds; red if older than 26h.
+- **Beszel** hub on tinkles (`http://tinkles:8090`, tailnet only) with agents on each host: CPU, memory, disk and network history. Agents connect out to the hub; they listen on localhost only and get no docker or journal access.
+- **Outside heartbeat**: tinkles pings a Healthchecks.io URL every 5 minutes while Gatus is healthy. If the house, tinkles or Gatus goes down, Healthchecks.io notifies ntfy.
+
+Hosts and their pushed checks are listed in `modules/monitoring/fleet.nix`; the build fails if a host's checks drift from that list.
+
+## First deploy
+
+1. From the Mac: `support/monitoring/setup-secrets.sh` (asks for the ntfy topic and your sudo password on each host).
+2. On tinkles, then birdperson: `cd /etc/nixos && git pull && sudo nixos-rebuild switch`.
+3. Open `http://tinkles:8090`, create the admin account, then **Add system** for tinkles and birdperson. Put the `KEY` and `TOKEN` it shows into `/var/lib/secrets/beszel-agent.env` on each host (mode 600) and run `sudo systemctl start beszel-agent`.
+4. Healthchecks.io: create a check (period 5 min, grace 10 min), add the ntfy integration with the same topic, and save its ping URL to `/var/lib/secrets/healthchecks-ping-url` on tinkles (mode 600).
+
+## Adding a host
+
+Import `modules/monitoring/agent.nix`, add the host and its checks to `fleet.nix`, rerun the secrets script with the host in `agents`, and add it in Beszel.
